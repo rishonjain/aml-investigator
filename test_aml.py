@@ -2,8 +2,14 @@
 import asyncio
 import json
 import os
+import re
+from math import isnan
 from pathlib import Path
 
+import numpy as np
+from prometheus_client import REGISTRY
+
+from aml.drift import baseline, psi
 from aml.features import NAMES, Features
 from aml.graph import build
 from aml.investigator import OMITTED, agent, check, fit, mark
@@ -91,10 +97,28 @@ os.environ.pop("MLFLOW_TRACKING_URI", None)  # these checks run alone: there is 
 from aml import scorer
 api, row = TestClient(scorer.app), dict.fromkeys(reversed(NAMES), 0.0) | {"amount": 5}
 assert api.get("/model").json() == {"version": None} and api.post("/score", json=row).status_code == 503
-scorer.loaded = (Booster(), 0.25, 3)
+scorer.loaded = (Booster(), 0.25, 3, None)
 assert api.post("/score", json=row).json() == {"score": 0.25, "alert": True, "version": 3}
 for bad in ({}, row | {"extra": 1}, {k: v for k, v in row.items() if k != "hour"}, row | {"hour": "x"}):
     assert api.post("/score", json=bad).status_code == 422, bad
+
+trained = np.random.default_rng(7).beta(1, 20, 10_000)  # mostly low scores, like the real model
+base = baseline(trained)
+assert abs(sum(base["shares"]) - 1) < 1e-9 and len(base["shares"]) == 10
+assert psi(base, trained) < 1e-9 and psi(base, np.random.default_rng(8).beta(1, 20, 1000)) < 0.1
+assert psi(base, np.random.default_rng(8).beta(2, 5, 1000)) > 0.25  # a real shift shows
+scorer.loaded = (Booster(), 0.25, 3, base)
+scorer.recent.clear()
+scorer.recent.extend(trained[: scorer.MIN_SCORES - 1])
+assert isnan(scorer.score_drift())  # too few to say anything
+scorer.recent.append(0.9)
+assert scorer.score_drift() >= 0
+
+# Every number the dashboard asks for must be one the services publish.
+known = {m.name + end for m in REGISTRY.collect() for end in ("", "_total", "_bucket", "_sum", "_count")}
+panels = json.loads(Path("monitoring/grafana/dashboards/aml.json").read_text())["panels"]
+asked = {name for p in panels for t in p["targets"] for name in re.findall(r"aml_\w+", t["expr"])}
+assert asked and asked <= known, asked - known
 
 evil = '<script>alert(1)</script>"><img src=x onerror=alert(2)>'
 casedesk.cases = lambda: [{"alert_id": evil, "account": evil, "verdict": evil, "status": "pending", "mode": evil,

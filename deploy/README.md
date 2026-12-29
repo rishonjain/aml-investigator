@@ -41,6 +41,9 @@ so it never lands in a file or your shell history:
 Existing cases are kept. To have them judged again: `down` the data with
 `sudo k3s kubectl delete namespace aml` and repeat the steps above.
 
+## Monitoring
+Prometheus and Grafana are not part of this k3s setup yet; they run with Docker Compose only.
+
 ## Traces
     ssh -L 16686:localhost:16686 $VM sudo k3s kubectl -n aml port-forward svc/jaeger 16686
 Then open http://localhost:16686.

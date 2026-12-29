@@ -7,6 +7,7 @@ import pandas as pd
 import xgboost as xgb
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
+from .drift import baseline
 from .features import NAMES, Features
 from .registry import register
 
@@ -102,7 +103,7 @@ def main():
         "trees": model.num_boosted_rounds(),
     }
     metrics["replay_rows"] = replay_slice(df, X)
-    version, promoted = register(model, params, metrics)
+    version, promoted = register(model, params, metrics, baseline=baseline(guesses))
     if promoted:
         model.save_model("data/model.json")
         with open("data/metrics.json", "w") as f:

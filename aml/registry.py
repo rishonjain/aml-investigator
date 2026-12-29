@@ -1,4 +1,5 @@
 """The scoring model's versions, kept in MLflow. The version with the alias `champion` is the one in use."""
+import json
 import os
 
 import mlflow
@@ -19,7 +20,7 @@ def champion_version(client, name):
 
 
 def champion(name=NAME):
-    """(model, alert threshold, version), or None if nothing has been trained."""
+    """(model, alert threshold, version, score baseline or None), or None if nothing has been trained."""
     if not os.environ.get("MLFLOW_TRACKING_URI"):
         return None
     client = mlflow.MlflowClient()
@@ -27,10 +28,12 @@ def champion(name=NAME):
     if not version:
         return None
     model = mlflow.xgboost.load_model(f"models:/{name}/{version.version}")
-    return model, client.get_run(version.run_id).data.metrics["threshold"], int(version.version)
+    run = client.get_run(version.run_id).data
+    baseline = json.loads(run.params.get("score_baseline", "null"))  # versions trained before monitoring lack it
+    return model, run.metrics["threshold"], int(version.version), baseline
 
 
-def register(model, params, metrics, name=NAME):
+def register(model, params, metrics, name=NAME, baseline=None):
     """Save a new version. It becomes champion only if it is no worse on the validation days.
     Test scores are recorded but never used to choose."""
     client = mlflow.MlflowClient()
@@ -38,7 +41,7 @@ def register(model, params, metrics, name=NAME):
     best = client.get_run(current.run_id).data.metrics["validation_pr_auc"] if current else 0
     mlflow.set_experiment(name)
     with mlflow.start_run():
-        mlflow.log_params(params)
+        mlflow.log_params(params | ({"score_baseline": json.dumps(baseline)} if baseline else {}))
         mlflow.log_metrics({k: v for k, v in metrics.items() if isinstance(v, (int, float))})
         mlflow.log_dict(metrics, "metrics.json")
         info = mlflow.xgboost.log_model(model, name="model", registered_model_name=name,

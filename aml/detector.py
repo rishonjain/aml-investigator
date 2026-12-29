@@ -2,8 +2,9 @@
 from datetime import datetime
 
 import httpx
+from prometheus_client import Counter
 
-from .common import carrier, consume, db, ensure_topic, producer, publish, setup_tracing
+from .common import carrier, consume, db, ensure_topic, producer, publish, serve_metrics, setup_tracing
 from .features import NAMES, Features
 
 INSERT = """INSERT INTO transactions (id, src, dst, amount, currency, format, ts, memo)
@@ -17,6 +18,10 @@ WHERE dst = %(src)s AND amount < 10000
 AND ts BETWEEN %(ts)s::timestamptz - interval '24 hours' AND %(ts)s::timestamptz"""
 
 
+TRANSFERS = Counter("aml_transfers", "Transfers the detector has checked")
+ALERTS = Counter("aml_alerts", "Alerts the detector has raised")
+
+
 def reason(score, tx):
     return (f"model score {score:.2f} on {tx['id']}: sent {tx['amount']} {tx['currency']} "
             f"to {tx['dst']} by {tx['format']}")
@@ -24,6 +29,7 @@ def reason(score, tx):
 
 def main():
     setup_tracing("detector")
+    serve_metrics()
     ensure_topic("alerts")
     conn, out = db(), producer()
     # Any failed call stops the detector; Kafka sends the transfer again once it is back.
@@ -35,6 +41,7 @@ def main():
     def raise_alert(account, key, tx, reason):
         publish(out, "alerts", {"alert_id": f"{account}:{key}", "account": account, "ts": tx["ts"],
                                 "flagged": tx["id"], "reason": reason})
+        ALERTS.inc()
         print("alert", account, reason)
 
     def handle(tx):
@@ -46,6 +53,7 @@ def main():
             for row in conn.execute(HISTORY, tx):
                 state(*row)
         conn.execute(INSERT, tx)
+        TRANSFERS.inc()
         if not model:
             senders, total = conn.execute(INFLOW, tx).fetchone()
             conn.commit()

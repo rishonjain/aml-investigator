@@ -28,3 +28,5 @@ jobs:
           exit 1
       - name: Model registry, against the live MLflow server
         run: docker compose run --rm --no-deps -T scorer python test_registry.py
+      - name: Monitoring, Prometheus reads the services and the dashboard's queries work
+        run: docker compose run --rm --no-deps -T scorer python test_monitoring.py

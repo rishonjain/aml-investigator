@@ -58,6 +58,18 @@ US cash-reporting rules only partly fit IBM's synthetic, multi-currency transfer
 Open http://127.0.0.1:16686 (Jaeger). One trace follows a transfer from stream to detector, and for an alert on
 to the investigator, each tool call, every model call and the analyst's decision.
 
+## Monitoring
+Open http://127.0.0.1:3000 for the Grafana dashboard (no login, read-only, this computer only); Prometheus is on
+port 9090. It shows which services are up, alerts per 1,000 transfers, queue delay, cases, model tokens and calls,
+and score drift. The dashboard is `monitoring/grafana/dashboards/aml.json`. Counts restart when a service restarts.
+
+Score drift is the population stability index of the latest 1,000 scores against the validation days: under 0.1
+steady, over 0.25 look into it. It needs 100 scores and a model trained since monitoring was added, so run
+`docker compose run --rm train` once. Scores only count from new transfers, so to see it on the IBM replay, start
+the replay again with `docker compose down -v && docker compose up -d` (this clears the cases).
+The IBM replay reads about 0.08: it holds 100 times more laundering than real traffic, but that is only 20 of 200
+scores. PSI shows broad shifts, not a few more rare events, so watch alerts per 1,000 transfers for those.
+
 ## Prompt injection
 `docker compose -p amlred run --rm redteam`, with the LLM variables exported. Five attacks hide instructions in
 payment notes; results go to `data/redteam.md`. About 6 model calls per attack, plus 6 for the clean run.
@@ -73,4 +85,5 @@ Its demo transfers are copied from `aml/stream.py` and its scores from `data/met
 
 ## CI
 Every push to `main` builds the image, runs `test_aml.py`, starts the whole stack, waits for the two
-demo alerts to become cases, then runs `test_registry.py` against the live MLflow server.
+demo alerts to become cases, then runs `test_registry.py` against the live MLflow server and
+`test_monitoring.py` against Prometheus and Grafana.

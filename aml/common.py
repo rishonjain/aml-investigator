@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from functools import wraps
 
 import psycopg
@@ -10,9 +11,12 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from prometheus_client import Histogram, start_http_server
 
 KAFKA = {"bootstrap.servers": "kafka:9092"}
 tracer = trace.get_tracer("aml")  # does nothing until setup_tracing() finds somewhere to send spans
+QUEUE_DELAY = Histogram("aml_queue_delay_seconds", "From a message being sent to a service picking it up",
+                        ["topic"], buckets=(.01, .05, .1, .5, 1, 5, 15, 60, 300, 900))
 
 
 def setup_tracing(service):
@@ -21,6 +25,11 @@ def setup_tracing(service):
     provider = TracerProvider(resource=Resource.create({"service.name": service}))
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)
+
+
+def serve_metrics():
+    """Publish this service's numbers for Prometheus."""
+    start_http_server(9200)
 
 
 def carrier():
@@ -88,6 +97,7 @@ def consume(topic, group, handle):
         if msg.error():
             print("kafka:", msg.error())
             continue
+        QUEUE_DELAY.labels(topic).observe(max(time.time() - msg.timestamp()[1] / 1000, 0))
         sent = {key: value.decode() for key, value in msg.headers() or []}
         with tracer.start_as_current_span(f"process {topic}", context=propagate.extract(sent)):
             handle(json.loads(msg.value()))

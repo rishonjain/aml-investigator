@@ -13,8 +13,9 @@ import redis
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 from openai import AsyncOpenAI, BadRequestError
+from prometheus_client import Counter
 
-from .common import carrier, consume, db, setup_tracing, tracer
+from .common import carrier, consume, db, serve_metrics, setup_tracing, tracer
 
 SYSTEM = """You are an anti-money-laundering analyst. Investigate the alert with the tools, then call
 submit_case with your best verdict, suspicious or not_suspicious, and how confident you are (0 to 100).
@@ -48,6 +49,11 @@ MIN_CONFIDENCE = 70  # fixed before any test run; do not tune it on the evaluati
 TX_ID = re.compile(r'"id":\s*"([^"]+)"')
 GUIDANCE_ID = re.compile(r'"guidance":\s*"([^"]+)"')
 TOOL_SERVERS = ("http://evidence:9000/mcp", "http://knowledge:9100/mcp")
+
+
+CASES = Counter("aml_cases", "Cases written", ["verdict", "mode"])
+LLM_CALLS = Counter("aml_llm_calls", "Model replies, new or reused from the cache", ["model", "source"])
+LLM_TOKENS = Counter("aml_llm_tokens", "Tokens spent on new model calls", ["model"])
 
 
 def check(case, seen, guidance=frozenset()):
@@ -188,12 +194,15 @@ def llm(cache):
                          api_key=os.environ["LLM_API_KEY"] or "unused", max_retries=5)
     model, limit = os.environ["LLM_MODEL"], int(os.environ["LLM_DAILY_CALLS"])
 
+    spent, fresh, reused = LLM_TOKENS.labels(model), LLM_CALLS.labels(model, "new"), LLM_CALLS.labels(model, "cache")
+
     async def chat(messages, tools):
         # Cached replies make a retried case free and repeatable.
         key = "llm2:" + hashlib.sha256(json.dumps([model, messages, tools], sort_keys=True).encode()).hexdigest()
         if hit := cache.get(key):
             hit = json.loads(hit)
             chat.tokens += hit["tokens"]
+            reused.inc()
             return hit["reply"]
         day = f"llm-calls:{date.today()}"
         used = cache.incr(day)
@@ -211,6 +220,8 @@ def llm(cache):
             msg = response.choices[0].message
             used_tokens = response.usage.total_tokens if response.usage else 0
             span.set_attribute("llm.tokens", used_tokens)
+        fresh.inc()
+        spent.inc(used_tokens)
         chat.tokens += used_tokens
         reply = {"role": "assistant", "content": msg.content or ""}
         if msg.tool_calls:
@@ -263,6 +274,7 @@ async def investigate(alert, chat, challenger=False):
 
 def main():
     setup_tracing("investigator")
+    serve_metrics()
     with db() as conn:  # added after the first release, so existing databases need it too
         conn.execute("ALTER TABLE cases ADD COLUMN IF NOT EXISTS trace jsonb")
     cache = redis.Redis(host="redis", decode_responses=True)
@@ -280,6 +292,7 @@ def main():
                 "VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
                 [alert["alert_id"], alert["account"], case["verdict"], case["summary"],
                  json.dumps(case["cited"]), mode, json.dumps(carrier())])
+        CASES.labels(case["verdict"], mode).inc()
         print("case", alert["alert_id"], mode, case["verdict"])
 
     consume("alerts", "investigator", handle)

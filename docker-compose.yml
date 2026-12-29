@@ -91,6 +91,29 @@ services:
       timeout: 10s
       retries: 20
 
+  prometheus:  # numbers: http://127.0.0.1:9090
+    image: prom/prometheus:v3.17.0
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "prometheus:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:  # dashboard: http://127.0.0.1:3000
+    image: grafana/grafana:13.4.1
+    environment:
+      # Anyone on this computer can look; there is no admin account or password at all.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/aml.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+
   redteam:  # its own project too: docker compose -p amlred run --rm redteam
     <<: *app
     profiles: [redteam]
@@ -161,4 +184,4 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     depends_on: {postgres: {condition: service_healthy}}
 
-volumes: {kafka: {}, pg: {}}
+volumes: {kafka: {}, pg: {}, prometheus: {}}

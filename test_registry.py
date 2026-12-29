@@ -14,12 +14,13 @@ good, worse = train(3), train(1)
 threshold = 0.1289631873369217
 try:
     assert champion(name) is None
-    assert register(good, {}, {"validation_pr_auc": 0.5, "threshold": threshold}, name) == (1, True)
+    ranges = {"edges": [0.5], "shares": [0.25, 0.75]}
+    assert register(good, {}, {"validation_pr_auc": 0.5, "threshold": threshold}, name, ranges) == (1, True)
     assert register(worse, {}, {"validation_pr_auc": 0.4, "threshold": 0.9}, name) == (2, False)
-    model, limit, version = champion(name)
-    assert (limit, version) == (threshold, 1)
+    model, limit, version, base = champion(name)
+    assert (limit, version, base) == (threshold, 1, ranges)
     assert (model.inplace_predict(X) == good.inplace_predict(X)).all()
-    assert register(worse, {}, {"validation_pr_auc": 0.6, "threshold": 0.9}, name) == (3, True) and champion(name)[2] == 3
+    assert register(worse, {}, {"validation_pr_auc": 0.6, "threshold": 0.9}, name) == (3, True) and champion(name)[2:] == (3, None)
 finally:
     client = mlflow.MlflowClient()
     if client.search_registered_models(f"name = '{name}'"):
