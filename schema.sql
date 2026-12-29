@@ -12,5 +12,5 @@ CREATE TABLE cases (
 );
 CREATE TABLE audit (
   id serial PRIMARY KEY, alert_id text NOT NULL REFERENCES cases,
-  decision text NOT NULL, at timestamptz NOT NULL DEFAULT now()
+  decision text NOT NULL, at timestamptz NOT NULL DEFAULT now(), decided_by text
 );

@@ -197,7 +197,9 @@ footer .fine{margin-top:44px;font-size:15px;color:var(--haze)}
 <h2>Run it on your laptop</h2>
 <pre tabindex="0"><code>git clone https://github.com/rishonjain/aml-investigator
 cd aml-investigator
-docker compose up -d --build   # then open http://127.0.0.1:8000</code></pre>
+docker compose up -d --build
+docker compose exec gateway python -m aml.gateway add yourname analyst   # asks for a password
+# then open https://localhost:8443 and accept the certificate warning</code></pre>
 <div class="row"><a href="https://github.com/rishonjain/aml-investigator">Code on GitHub</a><a href="https://github.com/rishonjain/aml-investigator/blob/main/deploy/README.md">Deploy it with k3s</a></div>
 <p class="fine">Built by Rishon Jain. Detector data: IBM Transactions for Anti Money Laundering, CDLA-Sharing-1.0.</p>
 </div></footer>

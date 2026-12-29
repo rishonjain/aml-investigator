@@ -30,3 +30,9 @@ jobs:
         run: docker compose run --rm --no-deps -T scorer python test_registry.py
       - name: Monitoring, Prometheus reads the services and the dashboard's queries work
         run: docker compose run --rm --no-deps -T scorer python test_monitoring.py
+      - name: HTTPS, the case desk answers with a certificate that checks out
+        run: |
+          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/root.crt"
+          curl -fsS --retry 10 --retry-all-errors --cacert "$RUNNER_TEMP/root.crt" https://localhost:8443/login | grep -q "Log in"
+      - name: Gateway, login, roles and rate limits on the running case desk
+        run: docker compose run --rm --no-deps -T gateway python test_gateway.py

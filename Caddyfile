@@ -1,0 +1,13 @@
+# HTTPS in front of the gateway. The certificate is made on this computer, so browsers warn about it once.
+# No HSTS here: browsers apply it to every port of localhost, which would break Grafana and the other plain pages.
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# "caddy" is the name test_gateway.py uses from inside Docker.
+https://localhost:8443, https://caddy:8443 {
+	tls internal
+	reverse_proxy gateway:8000
+}

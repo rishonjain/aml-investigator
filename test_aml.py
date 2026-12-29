@@ -123,13 +123,19 @@ assert asked and asked <= known, asked - known
 evil = '<script>alert(1)</script>"><img src=x onerror=alert(2)>'
 casedesk.cases = lambda: [{"alert_id": evil, "account": evil, "verdict": evil, "status": "pending", "mode": evil,
                            "cited": [evil], "summary": evil}]
-html = casedesk.page()
+html = casedesk.page(evil, "analyst")
 assert "<script" not in html and "<img" not in html and "&lt;script&gt;" in html  # payment notes can't run code
-assert "<button>" in html
+assert "<button>approve" in html and "<button>approve" not in casedesk.page("ann", "viewer")
+for who in ((), ("ann", "viewer"), ("", "analyst")):  # refused before the database is touched
+    try:
+        casedesk.decide("x", "approve", *who)
+        raise AssertionError(f"accepted a decision from {who}")
+    except HTTPException as e:
+        assert e.status_code == 403
 casedesk.READONLY = True
-assert "<button>" not in casedesk.page()
+assert "<button>approve" not in casedesk.page("ann", "analyst")
 try:
-    casedesk.decide("x", "approve", None)
+    casedesk.decide("x", "approve", "ann", "analyst")
     raise AssertionError("a read-only demo accepted a decision")
 except HTTPException as e:
     assert e.status_code == 403

@@ -41,6 +41,10 @@ so it never lands in a file or your shell history:
 Existing cases are kept. To have them judged again: `down` the data with
 `sudo k3s kubectl delete namespace aml` and repeat the steps above.
 
+## Login
+The `gateway` service is not part of this setup: the page is read-only and plain HTTP, and
+logging in needs HTTPS.
+
 ## Monitoring
 Prometheus and Grafana are not part of this k3s setup yet; they run with Docker Compose only.
 

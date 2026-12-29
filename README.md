@@ -2,10 +2,12 @@
 
 [![ci](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml/badge.svg)](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml)
 
-Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Seven services: stream, detector, scorer (FastAPI, MLflow), evidence (MCP), knowledge (MCP, GraphRAG), investigator, casedesk.
+Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Eight services: stream, detector, scorer (FastAPI, MLflow), evidence (MCP), knowledge (MCP, GraphRAG), investigator, casedesk, gateway.
 Kafka carries transactions and alerts, Redis caches model replies and caps daily calls, Postgres stores cases.
 
-    docker compose up -d --build     # then open http://127.0.0.1:8000
+    docker compose up -d --build
+    docker compose exec gateway python -m aml.gateway add <name> analyst    # asks for a password
+    # then open https://localhost:8443, accept the certificate warning and log in
     docker compose run --rm --no-deps investigator python test_aml.py
     docker compose down -v           # stop and delete data
 
@@ -54,6 +56,23 @@ Search matches word parts, not meaning. `test_aml.py` asks 15 questions with kno
 for 13. Unrelated text can still get a weak match, so the agent is told guidance is not proof.
 US cash-reporting rules only partly fit IBM's synthetic, multi-currency transfers.
 
+## Login, roles and rate limits
+The `gateway` service is the only way in to the case desk, which has no open port of its own. A `viewer` reads cases;
+an `analyst` also approves or rejects them, and the audit table records who did. There is no default account.
+
+    docker compose exec gateway python -m aml.gateway add <name> <viewer or analyst>    # also changes an account
+    docker compose exec gateway python -m aml.gateway remove <name>
+
+Postgres keeps only a salted scrypt hash of each password. Sessions live in Redis for 8 hours, and logging out or
+changing or removing an account ends them at once. `docker compose down -v` deletes the accounts with the cases.
+Limits per minute, counted in Redis: 5 logins per name, 30 logins in all, 120 requests per account.
+It covers the case desk only: Grafana, Prometheus, Jaeger and MLflow have no login and open on this computer only.
+
+Caddy (`Caddyfile`) adds HTTPS, and the login cookie works only over HTTPS. Its certificate is made on your computer,
+so browsers warn about it: expected for https://localhost:8443, never for a real site. With a public domain, replace
+the two addresses in the `Caddyfile` with the domain, delete `tls internal` and `auto_https`, and publish ports 80 and
+443: Caddy then gets a real certificate by itself. That has not been tried yet.
+
 ## Traces
 Open http://127.0.0.1:16686 (Jaeger). One trace follows a transfer from stream to detector, and for an alert on
 to the investigator, each tool call, every model call and the analyst's decision.
@@ -86,4 +105,4 @@ Its demo transfers are copied from `aml/stream.py` and its scores from `data/met
 ## CI
 Every push to `main` builds the image, runs `test_aml.py`, starts the whole stack, waits for the two
 demo alerts to become cases, then runs `test_registry.py` against the live MLflow server and
-`test_monitoring.py` against Prometheus and Grafana.
+`test_monitoring.py` against Prometheus and Grafana, an HTTPS check, and `test_gateway.py` for login, roles and rate limits.
