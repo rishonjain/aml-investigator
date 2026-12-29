@@ -1,0 +1,17 @@
+[
+["6 senders paid in, then 53000 moved to one account", "funnel account"],
+["Six accounts each paid the hub within hours and almost everything was forwarded to one company", "funnel account"],
+["Money arrives and is sent on within minutes, almost the full sum", "rapid pass-through"],
+["The account receives a transfer and forwards nearly the same amount the same day", "rapid pass-through"],
+["Funds were passed straight through three accounts in a row", "rapid pass-through"],
+["The account was quiet, then had a burst of wires for two days, then nothing", "rapid pass-through"],
+["Several deposits of 9,500 dollars each, just under 10,000", "structuring"],
+["Cash was split into smaller deposits to stay below the reporting limit", "structuring"],
+["Final recipient is an offshore company", "shell company network"],
+["One firm sends wires to dozens of different beneficiaries", "shell company network"],
+["Large transfers between two companies with no clear purpose", "shell company network"],
+["The payment note is empty and gives no reason", "shell company network"],
+["Every transfer is an exact round number such as 5,000 or 10,000", "trade-based money laundering"],
+["The payer has no known relationship with the receiver", "trade-based money laundering"],
+["Someone unrelated to the buyer paid the invoice", "trade-based money laundering"]
+]

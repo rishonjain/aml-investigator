@@ -64,6 +64,7 @@ services:
       redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       evidence: {condition: service_started}
+      knowledge: {condition: service_started}
 
   jaeger:  # traces: http://127.0.0.1:16686
     image: jaegertracing/jaeger:2.10.0
@@ -80,6 +81,7 @@ services:
       redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       evidence: {condition: service_started}
+      knowledge: {condition: service_started}
 
   stream:
     <<: *app
@@ -98,6 +100,18 @@ services:
     command: python -m aml.evidence
     depends_on: {postgres: {condition: service_healthy}}
 
+  knowledge:
+    <<: *app
+    command: python -m aml.knowledge
+
+  graph:  # rebuilds guidance/graph.json with a model: docker compose run --rm graph
+    <<: *app
+    profiles: [graph]
+    restart: "no"
+    command: python -m aml.graph
+    volumes: ["./guidance:/app/guidance"]
+    depends_on: {redis: {condition: service_healthy}}
+
   investigator:
     <<: *app
     command: python -m aml.investigator
@@ -107,6 +121,7 @@ services:
       redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
       evidence: {condition: service_started}
+      knowledge: {condition: service_started}
 
   casedesk:
     <<: *app

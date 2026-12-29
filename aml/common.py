@@ -1,5 +1,6 @@
 import json
 import os
+from functools import wraps
 
 import psycopg
 from confluent_kafka import Consumer, KafkaError, KafkaException, Producer
@@ -27,6 +28,20 @@ def carrier():
     headers = {}
     propagate.inject(headers)
     return headers
+
+
+def traced_tool(mcp):
+    """Like mcp.tool(), but each call's span joins the investigator's trace."""
+    def register(function):
+        @wraps(function)
+        def run(*args, **kwargs):
+            request = mcp.get_context().request_context.request
+            parent = propagate.extract(request.headers if request else {})
+            with tracer.start_as_current_span(f"tool {function.__name__}", context=parent):
+                return function(*args, **kwargs)
+        mcp.tool()(run)
+        return function
+    return register
 
 
 def db():

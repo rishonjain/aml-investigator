@@ -1,0 +1,66 @@
+[
+ {
+  "id": "FIN-2014-A005",
+  "title": "FinCEN advisory on funnel accounts, 2014",
+  "url": "https://www.fincen.gov/resources/advisories/fincen-advisory-fin-2014-a005",
+  "passages": {
+   "FIN-2014-A005/1": "Funnel Account: An individual or business account in one geographic area that receives multiple cash deposits, often in amounts below the cash reporting threshold, and from which the funds are withdrawn in a different geographic area with little time elapsing between the deposits and withdrawals.",
+   "FIN-2014-A005/2": "In some instances, multiple funnel accounts have been observed to transfer funds into a single consolidated account from where the funds are subsequently withdrawn.",
+   "FIN-2014-A005/3": "(II) Multiple individuals acting on behalf of representatives of the criminal organization deposit the cash proceeds of narcotics sales into this account at different bank or credit union branches, often in multiple states geographically distant from the branch in which the account was opened or domiciled. The deposits are kept below $10,000 in order for transactors to avoid identification and record keeping requirements.",
+   "FIN-2014-A005/4": "(III) After a number of deposits have been credited to the account, an intermediary will initiate wire transfers (or issue checks) from the funnel account to a U.S. or foreign-based business for the purchase of goods that are then shipped to foreign countries for sale.",
+   "FIN-2014-A005/5": "An account opened in one state (typically along the Southwest border) receives multiple cash deposits of less than $10,000 by unidentified persons at branches outside of the geographic region where the account is domiciled. The accounts receiving the out-of-state deposits can be either individual or business accounts.",
+   "FIN-2014-A005/6": "In the case of a business account receiving out-of-state deposits, the debits do not appear to be related to the stated business activity of the account holder. For example, checks drawn on the account of a produce company are made payable to a leather goods business, or funds are wired from the produce company’s account to a textile manufacturer in China.",
+   "FIN-2014-A005/7": "Because some red flags of funnel accounts and TBML are, in appropriate circumstances, legitimate financial activities, financial institutions should evaluate indicators of potential TBML activity in combination with other red flags and the expected transaction activity for the customer implicated before making determinations of suspiciousness. No one activity by itself is a clear indication of trade-based money laundering."
+  }
+ },
+ {
+  "id": "FIN-2006-G014",
+  "title": "FinCEN guidance on shell companies, 2006",
+  "url": "https://www.fincen.gov/resources/statutes-regulations/guidance/potential-money-laundering-risks-related-shell-companies",
+  "passages": {
+   "FIN-2006-G014/1": "The use of shell companies provides an opportunity for foreign or domestic entities to move money by means of wire transfers or other methods, whether directly or through a correspondent banking relationship, without company owners having to disclose their true identities or the nature or purpose of transactions.",
+   "FIN-2006-G014/2": "A foreign correspondent bank exceeds the anticipated volume projected in its client profile for wire transfers in a given time period, or an individual company exhibits a high amount of sporadic activity that is inconsistent with normal business patterns.",
+   "FIN-2006-G014/3": "Payments have no stated purpose, do not reference goods or services, or identify only a contract or invoice number.",
+   "FIN-2006-G014/4": "An unusually large number and variety of beneficiaries receive wire transfers from one company.",
+   "FIN-2006-G014/5": "Frequent involvement of beneficiaries located in high-risk, offshore financial centers.",
+   "FIN-2006-G014/6": "Multiple high-value payments or transfers between shell companies with no apparent legitimate business purpose.",
+   "FIN-2006-G014/7": "Keeping in mind that most shell companies are created to serve legitimate business purposes, financial institutions should be aware of the unique characteristics of shell companies when providing them with financial services."
+  }
+ },
+ {
+  "id": "FIN-2010-A001",
+  "title": "FinCEN advisory on trade-based money laundering, 2010",
+  "url": "https://www.fincen.gov/resources/advisories/fincen-advisory-fin-2010-a001",
+  "passages": {
+   "FIN-2010-A001/1": "Trade-based money laundering methods vary in typology from the most basic to very complex schemes. Basic schemes include misrepresenting the price and quantity of goods and services (over and under invoicing), and invoicing the same goods or services more than once (double invoicing).",
+   "FIN-2010-A001/2": "Third party payments for goods or services made by an intermediary (either an individual or an entity) apparently unrelated to the seller or purchaser of goods. This may be done to obscure the true origin of the funds.",
+   "FIN-2010-A001/3": "Wires where no apparent business relationship appears to exist between the originator and the beneficiary;",
+   "FIN-2010-A001/4": "Frequent transactions involving rounding or whole dollar amounts.",
+   "FIN-2010-A001/5": "Funds transferred into U.S. domestic accounts that are subsequently transferred out of the account in the same or nearly the same amounts. Origination and destination locations are frequently high risk jurisdictions.",
+   "FIN-2010-A001/6": "Sudden onset and equally sudden cessation of payments - typically wire transfers - within a short duration. This could be an indication that the account is temporarily being used to launder illicit proceeds.",
+   "FIN-2010-A001/7": "Multiple deposits occurring in various locations when the account owner resides elsewhere, for example, deposits made in New York and Michigan when the account owner resides in Florida.",
+   "FIN-2010-A001/8": "A customer with multiple bank accounts, or multiple accounts held by the customer and closely related family members. These accounts may be held at one or more financial institutions. Such accounts may be used to facilitate the placement and layering of illicit funds.",
+   "FIN-2010-A001/9": "Checking accounts receiving cash deposits in amounts under $1,000 as infrequently as several times per month. These deposits may be followed by ATM withdrawals in foreign countries. This method, sometimes referred to as micro-structuring, is used by \"smurfs\" to deposit cash which may then be used to purchase goods.",
+   "FIN-2010-A001/10": "It is important to remember that no one activity by itself is a clear indication of trade-based money laundering. Due to some similarities with legitimate financial activities, financial institutions should evaluate indicators of potential trade-based money laundering in combination with other red flags and expected transaction activity for its customer before making determinations of suspiciousness."
+  }
+ },
+ {
+  "id": "31-CFR-1010",
+  "title": "US rule on structuring, 31 CFR 1010.100(xx) and 1010.314",
+  "url": "https://www.ecfr.gov/current/title-31/section-1010.314",
+  "passages": {
+   "31-CFR-1010/1": "No person shall for the purpose of evading the transactions in currency reporting requirements of this chapter with respect to such transaction: … (c) Structure (as that term is defined in § 1010.100(xx)) or assist in structuring, or attempt to structure or assist in structuring, any transaction with one or more domestic financial institutions.",
+   "31-CFR-1010/2": "a person structures a transaction if that person, acting alone, or in conjunction with, or on behalf of, other persons, conducts or attempts to conduct one or more transactions in currency, in any amount, at one or more financial institutions, on one or more days, in any manner, for the purpose of evading the reporting requirements under §§ 1010.311, 1010.313, 1020.315, 1021.311 and 1021.313 of this chapter.",
+   "31-CFR-1010/3": "“In any manner” includes, but is not limited to, the breaking down of a single sum of currency exceeding $10,000 into smaller sums, including sums at or below $10,000, or the conduct of a transaction, or series of currency transactions at or below $10,000."
+  }
+ },
+ {
+  "id": "31-CFR-1020",
+  "title": "US rule on bank suspicious activity reports, 31 CFR 1020.320",
+  "url": "https://www.ecfr.gov/current/title-31/section-1020.320",
+  "passages": {
+   "31-CFR-1020/1": "(i) The transaction involves funds derived from illegal activities or is intended or conducted in order to hide or disguise funds or assets derived from illegal activities (including, without limitation, the ownership, nature, source, location, or control of such funds or assets) as part of a plan to violate or evade any Federal law or regulation or to avoid any transaction reporting requirement under Federal law or regulation;",
+   "31-CFR-1020/2": "(iii) The transaction has no business or apparent lawful purpose or is not the sort in which the particular customer would normally be expected to engage, and the bank knows of no reasonable explanation for the transaction after examining the available facts, including the background and possible purpose of the transaction."
+  }
+ }
+]

@@ -1,13 +1,11 @@
 """MCP server: the only way the agent can look at data. All tools are read-only."""
-from functools import wraps
-
 from mcp.server.fastmcp import FastMCP
-from opentelemetry import propagate
 from psycopg.rows import dict_row
 
-from .common import db, setup_tracing, tracer
+from .common import db, setup_tracing, traced_tool
 
 mcp = FastMCP("evidence", host="0.0.0.0", port=9000)
+tool = traced_tool(mcp)
 WATCHLIST = {"OFFSHORE9": "synthetic sanctions entry"}
 # Results stay short so that a case fits inside a free model's tokens-per-minute limit.
 COLS = "id, src, dst, amount, currency, format, ts::text AS ts, memo"
@@ -16,17 +14,6 @@ COLS = "id, src, dst, amount, currency, format, ts::text AS ts, memo"
 def query(sql, *args):
     with db() as conn:
         return conn.cursor(row_factory=dict_row).execute(sql, args).fetchall()
-
-
-def tool(function):
-    """An MCP tool whose span joins the investigator's trace."""
-    @wraps(function)
-    def run(*args, **kwargs):
-        request = mcp.get_context().request_context.request
-        parent = propagate.extract(request.headers if request else {})
-        with tracer.start_as_current_span(f"tool {function.__name__}", context=parent):
-            return function(*args, **kwargs)
-    return mcp.tool()(run)
 
 
 @tool

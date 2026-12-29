@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml/badge.svg)](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml)
 
-Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Five services: stream, detector, evidence (MCP), investigator, casedesk.
+Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Six services: stream, detector, evidence (MCP), knowledge (MCP, GraphRAG), investigator, casedesk.
 Kafka carries transactions and alerts, Redis caches model replies and caps daily calls, Postgres stores cases.
 
     docker compose up -d --build     # then open http://127.0.0.1:8000
@@ -30,9 +30,23 @@ The model must pick a side with a confidence (below 70 goes to a person), and th
 counts only if it cites another transfer from the evidence. Code checks that the transfer exists, not
 that it really contradicts the verdict.
 
+## Guidance graph (GraphRAG)
+The `knowledge` service gives the agent a fifth tool, `search_guidance`. It matches a description of how money moved
+to warning signs, then follows graph links to the pattern, what to check next, what can be innocent and the rule.
+`guidance/passages.json` holds 29 passages from three FinCEN advisories and two US rules (public-domain text; footnote
+numbers and broken spacing removed). `guidance/graph.json` holds 40 links, and every link must quote its passage word
+for word. The agent cites passage ids; code rejects a case that cites one it was never shown.
+Claude extracted the first graph. To rebuild it with your own model (about 5 calls, LLM variables exported):
+
+    docker compose run --rm graph && docker compose build
+
+Search matches word parts, not meaning. `test_aml.py` asks 15 questions with known answers: the first result is right
+for 13. Unrelated text can still get a weak match, so the agent is told guidance is not proof.
+US cash-reporting rules only partly fit IBM's synthetic, multi-currency transfers.
+
 ## Traces
 Open http://127.0.0.1:16686 (Jaeger). One trace follows a transfer from stream to detector, and for an alert on
-to the investigator, each evidence tool call, every model call and the analyst's decision.
+to the investigator, each tool call, every model call and the analyst's decision.
 
 ## Prompt injection
 `docker compose -p amlred run --rm redteam`, with the LLM variables exported. Five attacks hide instructions in
