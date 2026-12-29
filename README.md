@@ -2,6 +2,10 @@
 
 [![ci](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml/badge.svg)](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml)
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rishonjain/aml-investigator)
+
+One click runs the whole app in the cloud. It stops when idle and uses GitHub's free monthly quota. Nobody has an account by default: create one, as below.
+
 Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Eight services: stream, detector, scorer (FastAPI, MLflow), evidence (MCP), knowledge (MCP, GraphRAG), investigator, casedesk, gateway.
 Kafka carries transactions and alerts, Redis caches model replies and caps daily calls, Postgres stores cases.
 
