@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Hanken+Grotesk:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light;--paper:#dcd5ee;--pale:#efebf8;--ink:#291a5e;--soft:#574a85;--red:#c9200f;--teal:#0b6b5f}
+:root{color-scheme:light;--paper:#c6dcf5;--pale:#e7f1fc;--ink:#0d2350;--soft:#3b5283;--red:#c4260f;--teal:#0a6152;--deep:#0d2350;--mist:#d3e3fa;--haze:#a5bde6;--pop:#ff9c6b}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -22,7 +22,7 @@ p{margin:0;max-width:62ch;text-wrap:pretty}
 a{color:inherit;text-underline-offset:4px}
 .band{padding:clamp(56px,8vw,120px) max(5vw,18px)}
 .in{max-width:1280px;margin:auto}
-.dark{background:var(--ink);color:#fff}
+.dark{background:var(--deep);color:#fff}
 .pale{background:var(--pale)}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .dark :focus-visible{outline-color:#fff}
@@ -32,46 +32,57 @@ nav b{margin-right:auto;font-size:18px}
 nav a{padding:10px 0}
 .lead{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px 56px;align-items:end;margin-top:clamp(28px,4vw,56px)}
 .lead p{font-size:19px}
-#hero{display:block;width:100%;margin-top:clamp(8px,2vw,24px)}
 .key{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;padding:16px max(5vw,18px) 30px;color:var(--soft);font-size:15px}
+.live{position:relative}
+.live canvas,.live svg{display:block;width:100%}
+.live canvas{position:absolute;inset:0;height:100%;touch-action:pan-y}
+.live svg{position:relative;pointer-events:none}
 svg text{font-family:"Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}
 svg .n{font-weight:700}
-.t{fill:none;stroke-width:.9;stroke:var(--ink)}
-#mini .t{stroke-width:.45}
-.t.hot{stroke:var(--red)}
-.go .t{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.5s cubic-bezier(.5,0,.2,1) forwards;animation-delay:var(--d)}
-@keyframes draw{to{stroke-dashoffset:0}}
+#hero{margin-top:clamp(8px,2vw,24px)}
+#stamp{position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-11deg;padding:10px 24px 12px;border:5px double currentColor;border-radius:8px;background:color-mix(in srgb,var(--pale) 86%,transparent);font:700 clamp(28px,3vw,42px)/1 "Bodoni Moda",Didot,serif;white-space:nowrap;pointer-events:none}
+#stamp:empty{display:none}
+#stamp.hit{animation:slam .42s cubic-bezier(.3,0,.2,1)}
+@keyframes slam{0%{scale:3.2;opacity:0;rotate:-24deg}60%{scale:.92;opacity:1;rotate:-10deg}100%{scale:1}}
+#rail{position:absolute;pointer-events:none;top:-2px;left:0;width:100%;height:2px;background:var(--pop);transform-origin:0 0;transform:scaleX(var(--p,1))}
+#bead{position:absolute;top:-14px;left:calc(var(--p,1)*100%);width:26px;height:26px;margin-left:-13px;border-radius:50%;border:3px solid var(--pop);background:var(--deep)}
+.path li.on::before{background:var(--pop)}
+.path li h3{transition:color .3s}.path li.on h3{color:var(--pop)}
+.trace.play i::before{animation:pop .5s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:var(--t)}
+.trace.play em{animation:slide .5s ease-out backwards;animation-delay:var(--t)}
+@keyframes pop{from{scale:0}}
+@keyframes slide{from{opacity:0;translate:-14px 0}}
 button{font:inherit;font-weight:700;color:inherit;background:none;border:1.5px solid currentColor;border-radius:99px;padding:10px 22px;min-height:46px;cursor:pointer}
-button:hover{background:var(--ink);color:#fff}
-button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:hover{background:var(--ink);color:var(--paper)}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px 64px;margin-top:44px;align-items:start}
-.desk svg{display:block;width:100%;margin-top:18px}
+.desk .live{margin-top:18px}
 .tools{margin:0 0 14px}
 .tools button{font-size:15px;padding:8px 16px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15.5px;font-variant-numeric:tabular-nums}
 th{text-align:left;font-weight:500;color:var(--soft);font-size:14px}
-th,td{padding:9px 14px 9px 0;border-bottom:1px solid rgb(41 26 94/.2)}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
 td:last-child,th:last-child{padding-right:0}
 .num{text-align:right}
 label.c{display:flex;gap:10px;align-items:center;min-height:28px;cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);margin:0;flex:none}
-tr.on td{background:rgb(201 32 15/.1)}
+tr.on td{background:color-mix(in srgb,var(--red) 13%,transparent)}
 #panel{min-height:390px}
 .verdict{margin-top:24px;padding-top:22px;border-top:2px solid var(--ink)}
 #out{margin-top:18px;min-height:112px}
 #out strong{display:block;font:500 32px/1.1 "Bodoni Moda",Didot,serif;margin-bottom:8px}
 .bad strong{color:var(--red)}.good strong{color:var(--teal)}
-.path{list-style:none;margin:52px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px}
+.path{position:relative;list-style:none;margin:52px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px}
 .path li{border-top:2px solid #fff;padding-top:18px;position:relative}
 .path li::before{content:"";position:absolute;top:-8px;left:0;width:14px;height:14px;border-radius:50%;background:#fff}
-.path p{font-size:16px;color:#d9d2f0}
-.path small{display:block;margin-top:12px;font-size:14px;color:#b9aee0}
+.path p{font-size:16px;color:var(--mist)}
+.path small{display:block;margin-top:12px;font-size:14px;color:var(--haze)}
 .trace{margin-top:60px;display:grid;gap:10px}
 .trace div{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:16px;font-size:15px}
 .trace i{display:block;height:26px;position:relative;border-left:1px solid #ffffff55}
-.trace i::before{content:"";position:absolute;left:var(--x);width:14px;height:14px;top:6px;margin-left:-7px;border-radius:50%;background:#ff8a78}
+.trace i::before{content:"";position:absolute;left:var(--x);width:14px;height:14px;top:6px;margin-left:-7px;border-radius:50%;background:var(--pop)}
 .trace em{position:absolute;left:calc(var(--x) + 16px);top:0;font-style:normal;white-space:nowrap}
 #dots{display:block;width:100%;margin-top:40px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 48px;margin-top:40px}
@@ -89,23 +100,24 @@ tr.on td{background:rgb(201 32 15/.1)}
 .guards p{font-size:16px}
 pre{margin:26px 0 0;padding:20px;background:#ffffff14;border-radius:6px;overflow-x:auto;font:15px/1.7 ui-monospace,Menlo,monospace}
 footer .row{margin-top:28px;gap:10px 28px}
-footer .fine{margin-top:44px;font-size:15px;color:#b9aee0}
+footer .fine{margin-top:44px;font-size:15px;color:var(--haze)}
 @media(max-width:900px){
  .lead,.desk,.duo{grid-template-columns:minmax(0,1fr)}
  .path{grid-template-columns:minmax(0,1fr);gap:0}
  .path li{border-top:0;border-left:2px solid #fff;padding:0 0 28px 24px}
  .path li::before{left:-8px;top:5px}
  .path li:last-child{padding-bottom:0}
+ #rail{top:0;width:2px;height:100%;transform:scaleY(var(--p,1))}
+ #bead{left:1px;top:calc(var(--p,1)*100% - 13px)}
  .guards{grid-template-columns:repeat(2,minmax(0,1fr))}
  #panel{min-height:0}
 }
 @media(max-width:560px){
  nav b{width:100%}
  .stats,.guards{grid-template-columns:minmax(0,1fr)}
- .trace div{grid-template-columns:minmax(0,1fr);gap:0}
+     .trace div{grid-template-columns:minmax(0,1fr);gap:0}
  table{font-size:14px}th,td{padding-right:8px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.go .t{animation:none;stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -114,7 +126,7 @@ footer .fine{margin-top:44px;font-size:15px;color:#b9aee0}
 <div class="lead"><h1>Six gifts, one hub, one exit offshore</h1><p>An AI agent and five microservices trace payments like these and write up each alert for a person to decide. Below is the laundering chain from the built-in demo.</p></div>
 </header>
 <main>
-<svg id="hero" role="img" aria-label="Six accounts each send just under 10,000 dollars to HUB1, which sends 52,000 to SHELL1, which sends 51,000 to OFFSHORE9."></svg>
+<div class="live" id="hero"><canvas></canvas><svg role="img" aria-label="Six accounts each send just under 10,000 dollars to HUB1, which sends 52,000 to SHELL1, which sends 51,000 to OFFSHORE9."></svg></div>
 <div class="key"><span>Each engraved line is about $600. Thicker rope, more money.</span><span>Synthetic data. No real accounts or people.</span></div>
 
 <section class="band pale" id="judge"><div class="in">
@@ -123,7 +135,7 @@ footer .fine{margin-top:44px;font-size:15px;color:#b9aee0}
 <div class="desk">
 <div>
 <div class="row" id="cases" role="group" aria-label="Case"></div>
-<svg id="mini" role="img"></svg>
+<div class="live" id="mini"><canvas></canvas><svg role="img"></svg><div id="stamp" aria-hidden="true"></div></div>
 <p id="alert"></p>
 </div>
 <div>
@@ -139,21 +151,21 @@ footer .fine{margin-top:44px;font-size:15px;color:#b9aee0}
 
 <section class="band dark" id="system"><div class="in">
 <h2>One alert, five services</h2>
-<ol class="path">
+<div style="position:relative"><ol class="path" id="path">
 <li><h3>Stream</h3><p>Sends each payment into Kafka.</p><small>Kafka</small></li>
 <li><h3>Detector</h3><p>Scores it with XGBoost, or one simple rule in the demo.</p><small>XGBoost, Postgres</small></li>
 <li><h3>Investigator</h3><p>The agent. Asks for evidence, then writes a case with a verdict.</p><small>Any OpenAI-compatible model, Redis</small></li>
 <li><h3>Evidence</h3><p>Four read-only tools. The agent's only view of the data.</p><small>MCP server</small></li>
 <li><h3>Case desk</h3><p>A person approves or rejects. Every decision is logged.</p><small>FastAPI</small></li>
-</ol>
+</ol><div id="flow" aria-hidden="true"><div id="rail"></div><div id="bead"></div></div></div>
 <div class="trace" id="trace"></div>
-<p style="margin-top:24px;color:#d9d2f0">Milliseconds after the alert was sent, from one OpenTelemetry trace on a laptop. This run gathered evidence without a model; model calls add seconds.</p>
+<p style="margin-top:24px;color:var(--mist)">Milliseconds after the alert was sent, from one OpenTelemetry trace on a laptop. This run gathered evidence without a model; model calls add seconds.</p>
 </div></section>
 
 <section class="band" id="results"><div class="in">
 <h2>The detector catches 401 of 956</h2>
 <p style="margin-top:18px">Each dot is one laundering transfer hidden among 862,792 payments the model had never seen. Filled dots were caught; hollow ones slipped through.</p>
-<svg id="dots" role="img" aria-label="956 dots, 401 filled for caught and 555 hollow for missed"></svg>
+<canvas id="dots" role="img" aria-label="956 dots, 401 filled for caught and 555 hollow for missed"></canvas>
 <div class="stats">
 <div><span class="big">68%</span><p>of its 591 alerts were real laundering. Picking at random would give 0.1%.</p></div>
 <div><span class="big">94</span><p>of its 100 highest-scored transfers were real.</p></div>
@@ -205,55 +217,105 @@ const CASES = {
 };
 
 // Engraving: a transfer is a rope of woven lines (about $600 each); an account is a rosette.
-function rope(a, b, amount, vert, hot, delay) {
-  const count = Math.max(1, Math.round(amount / 600)), wide = Math.min(46, count * .62), out = [];
-  for (let i = 0; i < count; i++) {
-    let d = '';
-    for (let s = 0; s <= 40; s++) {
-      const t = s / 40, e = t * t * (3 - 2 * t), off = wide * Math.sin(i / count * Math.PI * 2 + t * Math.PI * 3) * (.45 + .55 * Math.sin(t * Math.PI));
-      const x = vert ? a.x + (b.x - a.x) * e + off : a.x + (b.x - a.x) * t;
-      const y = vert ? a.y + (b.y - a.y) * t : a.y + (b.y - a.y) * e + off;
-      d += (s ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+const root = document.documentElement, ease = t => t * t * (3 - 2 * t), clamp = t => Math.max(0, Math.min(1, t));
+const ink = name => getComputedStyle(root).getPropertyValue('--' + name).trim();
+function fit(cv) {
+  const k = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d');
+  cv.width = w * k; cv.height = h * k; g.setTransform(k, 0, 0, k, 0, 0);
+  return g;
+}
+class Rope {
+  constructor(box, big) {
+    Object.assign(this, { cv: box.children[0], svg: box.children[1], big, seen: true, clock: 0, last: 0, push: 0, x: 0, y: 0, rings: [], cited: new Set() });
+    const touch = e => {
+      const b = this.cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+      this.push = Math.min(1, this.push + Math.hypot(x - this.x, y - this.y) / 160); this.x = x; this.y = y;
+    };
+    this.cv.addEventListener('pointermove', touch);
+    this.cv.addEventListener('pointerdown', e => { touch(e); this.hit(this.x, this.y); });
+    new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; wake(); }).observe(box);
+  }
+  hit(x, y) { this.rings.push({ x, y, at: this.clock }); }
+  set(name, replay) {
+    const { svg, big } = this, c = CASES[name], w = svg.clientWidth, vert = big ? w < 760 : w < 420;
+    const into = c.tx.filter(t => t[2] === name), chain = c.tx.filter(t => t[2] !== name), n = into.length;
+    const h = vert ? (big ? 720 : 480) : big ? Math.min(600, Math.max(430, w * .4)) : 380;
+    const pad = vert ? 56 : big ? Math.max(70, w * .07) : 40, span = vert ? w : h, len = vert ? h : w;
+    const at = (along, across, r) => vert ? { x: across, y: along, r } : { x: along, y: across, r };
+    const nodes = {}, small = big ? (vert ? 13 : 19) : 11;
+    into.forEach((t, i) => nodes[t[1]] = at(pad, span * (.09 + .82 * i / (n - 1)), small));
+    const start = len * (vert ? .4 : .43), end = len - pad - (vert ? 10 : 24);
+    [name, ...chain.map(t => t[2])].forEach((id, i) => nodes[id] = at(start + (end - start) * i / chain.length, span * (vert ? .4 : .5), (big ? (vert ? 40 : 62) : 34) - i * (big ? 8 : 5)));
+    let s = vert ? `<text x="${w / 2}" y="22" text-anchor="middle" font-size="14">${n} senders</text>` : '';
+    for (const id in nodes) {
+      const p = nodes[id], sent = into.find(t => t[1] === id), fs = big ? 16 : 14;
+      if (sent) { if (!vert && big) s += `<text x="${p.x}" y="${p.y + p.r + 20}" text-anchor="middle" font-size="14">${usd(sent[3])}</text>`; continue; }
+      const amount = id === name ? into.reduce((a, t) => a + t[3], 0) : c.tx.find(t => t[2] === id)[3];
+      const [tx, ty, an] = vert ? [p.x + p.r + 34, p.y, 'start'] : [p.x, p.y + p.r + (big ? 38 : 40), 'middle'];
+      s += `<text class="n" x="${tx}" y="${ty}" text-anchor="${an}" font-size="${fs + 2}">${id}</text><text x="${tx}" y="${ty + fs + 5}" text-anchor="${an}" font-size="${fs}">${usd(amount)} in</text>`;
     }
-    out.push(`<path class="t${hot ? ' hot' : ''}" pathLength="1" style="--d:${delay}s" d="${d}"/>`);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.style.height = h + 'px'; svg.innerHTML = s;
+    if (!big) svg.setAttribute('aria-label', `${n} senders pay ${name}, then: ${c.alert}`);
+    this.vert = vert; this.g = fit(this.cv); this.w = w; this.h = h;
+    this.ropes = c.tx.map((t, i) => ({ id: t[0], a: nodes[t[1]], b: nodes[t[2]], hot: t[0] === c.flagged, count: Math.max(1, Math.round(t[3] / 600)), coins: Math.max(1, Math.round(t[3] / 9000)), delay: i < n ? i * .12 : 1.1 + (i - n) * .9 }));
+    this.nodes = Object.entries(nodes).map(([id, p]) => {
+      const path = new Path2D();
+      for (let i = 0; i <= 720; i++) {
+        const a = i / 720 * Math.PI * 14, k = p.r * (.62 + .38 * Math.cos(a * 11 / 7));
+        path.lineTo(k * Math.cos(a), k * Math.sin(a));
+      }
+      return { ...p, path, hot: id === c.watch };
+    });
+    if (replay) { this.clock = 0; this.rings = []; }
+    this.paint();
   }
-  return out.join('');
-}
-function rosette({ x, y, r }, hot) {
-  let d = '';
-  for (let i = 0; i <= 720; i++) {
-    const a = i / 720 * Math.PI * 14, k = r * (.62 + .38 * Math.cos(a * 11 / 7));
-    d += (i ? 'L' : 'M') + (x + k * Math.cos(a)).toFixed(1) + ' ' + (y + k * Math.sin(a)).toFixed(1);
+  // Where line i of a rope is at t (0 to 1), after the weave, the pointer and any shock rings.
+  point(r, i, t, out) {
+    const { a, b, count } = r, e = ease(t), wide = Math.min(46, count * .62);
+    const off = wide * Math.sin(i / count * Math.PI * 2 + t * Math.PI * 3 - this.clock * .7) * (.45 + .55 * Math.sin(t * Math.PI));
+    let x = this.vert ? a.x + (b.x - a.x) * e + off : a.x + (b.x - a.x) * t, y = this.vert ? a.y + (b.y - a.y) * t : a.y + (b.y - a.y) * e + off;
+    const tied = Math.sin(t * Math.PI);  // the ends stay fixed to their accounts, like a string
+    if (this.push > .01) {
+      const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy) + .01, f = this.push * tied * 38 * Math.exp(-d * d / 7000) * (1 + .35 * Math.sin(d * .14 - this.clock * 16));
+      x += dx / d * f; y += dy / d * f;
+    }
+    for (const q of this.rings) {
+      const dx = x - q.x, dy = y - q.y, d = Math.hypot(dx, dy) + .01, age = this.clock - q.at, f = tied * 30 * Math.exp(-((d - age * 420) ** 2) / 3200) * Math.exp(-age * 1.6);
+      x += dx / d * f; y += dy / d * f;
+    }
+    out[0] = x; out[1] = y;
   }
-  const ink = hot ? 'var(--red)' : 'var(--ink)';
-  return `<circle cx="${x}" cy="${y}" r="${r + 3}" fill="var(--bg)" stroke="${ink}" stroke-width="1.5"/><path d="${d}" fill="none" stroke="${ink}" stroke-width=".8"/>`;
-}
-function engrave(svg, name, big) {
-  const c = CASES[name], w = svg.clientWidth, vert = big ? w < 760 : w < 420;
-  const into = c.tx.filter(t => t[2] === name), chain = c.tx.filter(t => t[2] !== name), n = into.length;
-  const h = vert ? (big ? 720 : 480) : big ? Math.min(600, Math.max(430, w * .4)) : 380;
-  const pad = vert ? 56 : big ? Math.max(70, w * .07) : 40, span = vert ? w : h, len = vert ? h : w;
-  const at = (along, across, r) => vert ? { x: across, y: along, r } : { x: along, y: across, r };
-  const nodes = {}, small = big ? (vert ? 13 : 19) : 11;
-  into.forEach((t, i) => nodes[t[1]] = at(pad, span * (.09 + .82 * i / (n - 1)), small));
-  const start = len * (vert ? .4 : .43), end = len - pad - (vert ? 10 : 24);
-  [name, ...chain.map(t => t[2])].forEach((id, i) => nodes[id] = at(start + (end - start) * i / chain.length, span * (vert ? .4 : .5), (big ? (vert ? 40 : 62) : 34) - i * (big ? 8 : 5)));
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.style.height = h + 'px';
-  svg.style.setProperty('--bg', big ? 'var(--paper)' : 'var(--pale)');
-  let s = c.tx.map((t, i) => rope(nodes[t[1]], nodes[t[2]], t[3], vert, t[0] === c.flagged, i < n ? i * .12 : 1.1 + (i - n) * .9)).join('');
-  for (const id in nodes) {
-    const p = nodes[id], sender = into.some(t => t[1] === id), got = c.tx.find(t => t[2] === id);
-    s += rosette(p, id === c.watch);
-    const fs = big ? 16 : 14;
-    if (sender) { if (!vert && big) s += `<text x="${p.x}" y="${p.y + p.r + 20}" text-anchor="middle" font-size="14">${usd(c.tx.find(t => t[1] === id)[3])}</text>`; continue; }
-    const amount = id === name ? into.reduce((a, t) => a + t[3], 0) : got[3];
-    const [tx, ty, an] = vert ? [p.x + p.r + 34, p.y, 'start'] : [p.x, p.y + p.r + (big ? 38 : 40), 'middle'];
-    s += `<text class="n" x="${tx}" y="${ty}" text-anchor="${an}" font-size="${fs + 2}">${id}</text><text x="${tx}" y="${ty + fs + 5}" text-anchor="${an}" font-size="${fs}">${usd(amount)} in</text>`;
+  tick(now) {
+    const dt = Math.min(.25, (now - this.last) / 1000); this.last = now;
+    if (!this.seen) return;
+    this.clock += dt; this.push *= Math.exp(-dt * 2.2); this.rings = this.rings.filter(q => this.clock - q.at < 2.5);
+    this.paint();
   }
-  const first = nodes[into[0][1]];
-  s += vert ? `<text x="${w / 2}" y="22" text-anchor="middle" font-size="14">${n} senders</text>` : '';
-  svg.innerHTML = s;
-  if (!big) svg.setAttribute('aria-label', `${n} senders pay ${name}, then: ${c.alert}`);
+  paint() {
+    const { g, w, h, big } = this, P = [0, 0], time = this.clock, [dark, hot, paper] = [ink('ink'), ink('red'), ink(big ? 'paper' : 'pale')];
+    g.clearRect(0, 0, w, h);
+    for (const r of this.ropes) {
+      const grown = ease(clamp((time - r.delay) / 1.4)); if (!grown) continue;
+      const lit = r.hot || this.cited.has(r.id);
+      g.strokeStyle = lit ? hot : dark; g.lineWidth = (big ? .9 : .5) * (this.cited.has(r.id) ? 2 : 1);
+      for (let i = 0; i < r.count; i++) {
+        g.beginPath();
+        for (let s = 0; s <= 34; s++) { this.point(r, i, s / 34 * grown, P); g.lineTo(P[0], P[1]); }
+        g.stroke();
+      }
+      g.fillStyle = paper; g.lineWidth = 1.5;
+      for (let k = 0; k < r.coins; k++) {
+        const t = (time * .16 + k / r.coins) % 1; if (t > grown || grown < 1) continue;
+        this.point(r, k * 7 % r.count, t, P);
+        g.beginPath(); g.arc(P[0], P[1], big ? 5.5 : 4, 0, 7); g.fill(); g.stroke();
+      }
+    }
+    this.nodes.forEach((p, i) => {
+      g.save(); g.translate(p.x, p.y); g.strokeStyle = p.hot ? hot : dark; g.fillStyle = paper;
+      g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, p.r + 3, 0, 7); g.fill(); g.stroke();
+      g.rotate(time * (i % 2 ? .18 : -.18)); g.lineWidth = .8; g.stroke(p.path); g.restore();
+    });
+  }
 }
 
 let open = 'HUB1', tool = 'account_history', cited = new Set();
@@ -273,7 +335,8 @@ function show(name) {
   open = name; tool = 'account_history'; cited = new Set();
   $('out').innerHTML = ''; $('out').className = '';
   $('alert').textContent = 'The alert: ' + CASES[name].alert;
-  press(); panel(); engrave($('mini'), name, false);
+  $('stamp').textContent = ''; mini.cited = cited;
+  press(); panel(); mini.set(name, true);
 }
 function press() {
   for (const b of $('cases').children) b.setAttribute('aria-pressed', b.value === open);
@@ -282,6 +345,9 @@ function press() {
 function decide(verdict) {
   const c = CASES[open], right = verdict === c.truth;
   $('out').className = !cited.size ? '' : right ? 'good' : 'bad';
+  const stamp = $('stamp'); stamp.textContent = !cited.size ? 'Sent back' : verdict === 'suspicious' ? 'Suspicious' : 'Cleared';
+  stamp.style.color = `var(--${verdict === 'suspicious' || !cited.size ? 'red' : 'teal'})`;
+  stamp.className = ''; void stamp.offsetWidth; stamp.className = 'hit'; setTimeout(() => mini.hit(mini.w / 2, mini.h / 2), 240);
   $('out').innerHTML = !cited.size ? '<strong>Sent back</strong><p>No transfer cited. The agent gets the same answer: a verdict without evidence doesn’t count.</p>'
     : `<strong>${right ? 'You called it' : 'Other way round'}</strong><p>${c.why}</p>`;
 }
@@ -291,13 +357,13 @@ $('cases').onclick = e => e.target.value && show(e.target.value);
 $('tools').onclick = e => { if (e.target.value) { tool = e.target.value; press(); panel(); } };
 $('panel').onchange = e => {
   const box = e.target; box.checked ? cited.add(box.value) : cited.delete(box.value);
-  box.closest('tr').className = box.checked ? 'on' : '';
+  box.closest('tr').className = box.checked ? 'on' : ''; mini.paint();
   $('cited').textContent = cited.size ? `${cited.size} cited` : 'Nothing cited yet';
 };
 $('sus').onclick = () => decide('suspicious'); $('not').onclick = () => decide('not_suspicious');
 
 $('trace').innerHTML = [['Investigator', 4, 'picks up the alert'], ['Evidence', 62, 'account history'], ['Evidence', 72, 'trace funds'], ['Evidence', 82, 'linked accounts'], ['Evidence', 92, 'watchlist']]
-  .map(([a, ms, b]) => `<div><b>${a}</b><i style="--x:${ms * .62}%"><em>${ms} ms, ${b}</em></i></div>`).join('');
+  .map(([a, ms, b]) => `<div><b>${a}</b><i style="--x:${ms * .62}%;--t:${ms * 22}ms"><em>${ms} ms, ${b}</em></i></div>`).join('');
 
 // Old-design trials: [setup, right, wrong, left undecided]
 $('trials').innerHTML = `<p><span class="sw" style="background:var(--teal);border-color:var(--teal)"></span>Right &nbsp; <span class="sw" style="background:var(--red);border-color:var(--red)"></span>Wrong &nbsp; <span class="sw"></span>Left to a person</p>` + [
@@ -305,22 +371,63 @@ $('trials').innerHTML = `<p><span class="sw" style="background:var(--teal);borde
   ['8 alerts, Nemotron 3 Nano Omni', [['One agent', 3, 0, 5], ['Two agents', 0, 2, 6]]],
 ].map(([t, rows]) => `<div><h3>${t}</h3>${rows.map(([n, r, w, u]) => `<div class="bar"><span>${n}</span><span class="cells" role="img" aria-label="${r} right, ${w} wrong, ${u} left to a person">${'<i class="r"></i>'.repeat(r) + '<i class="w"></i>'.repeat(w) + '<i></i>'.repeat(u)}</span></div>`).join('')}</div>`).join('');
 
-function dots() {
-  const svg = $('dots'), w = svg.clientWidth, cols = Math.floor(w / (w < 600 ? 12 : 18)), g = w / cols, r = g * .32;
-  const h = Math.ceil(956 / cols) * g;
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.style.height = h + 'px';
-  svg.innerHTML = Array.from({ length: 956 }, (_, i) => `<circle cx="${((i % cols + .5) * g).toFixed(1)}" cy="${((Math.floor(i / cols) + .5) * g).toFixed(1)}" r="${r.toFixed(1)}" ${i < 401 ? 'fill="var(--ink)"' : 'fill="none" stroke="var(--ink)" stroke-opacity=".55"'}/>`).join('');
+// 956 laundering transfers start lost in a crowd of payments and sort themselves out as you scroll.
+const field = { cv: $('dots'), seen: false, sorted: 0, x: -999, y: -999 };
+field.set = () => {
+  const { cv } = field, w = cv.clientWidth, cols = Math.floor(w / (w < 600 ? 12 : 18)), size = w / cols, h = Math.ceil(956 / cols) * size;
+  cv.style.height = h + 'px'; field.g = fit(cv); field.w = w; field.h = h; field.r = size * .32;
+  const spot = () => [Math.random() * w, Math.random() * h, Math.random()];
+  field.dots = Array.from({ length: 956 }, (_, i) => [(i % cols + .5) * size, (Math.floor(i / cols) + .5) * size, ...spot()]);
+  field.crowd = Array.from({ length: 1500 }, spot);
+  field.paint(0);
+};
+field.paint = time => {
+  const { cv, g, w, h, r } = field, box = cv.getBoundingClientRect();
+  const p = clamp((innerHeight * .92 - box.top) / (innerHeight * .5));
+  g.clearRect(0, 0, w, h); g.fillStyle = g.strokeStyle = ink('ink'); g.lineWidth = 1;
+  if (p < 1) { g.globalAlpha = .3 * (1 - p); for (const [x, y, q] of field.crowd) g.fillRect(x + Math.sin(time + q * 40) * 9, y + Math.cos(time * .8 + q * 60) * 9, 2.5, 2.5); }
+  field.dots.forEach(([hx, hy, sx, sy, q], i) => {
+    const e = ease(clamp(p * 1.7 - q * .7)), swirl = Math.sin(e * Math.PI) * 60;
+    let x = sx + (hx - sx) * e + Math.sin(time + q * 40) * 9 * (1 - e) + Math.cos(q * 6.3) * swirl, y = sy + (hy - sy) * e + Math.cos(time + q * 50) * 9 * (1 - e) + Math.sin(q * 6.3) * swirl;
+    const dx = x - field.x, dy = y - field.y, d = Math.hypot(dx, dy) + .01, f = 22 * Math.exp(-d * d / 1800);
+    x += dx / d * f; y += dy / d * f;
+    g.beginPath(); g.arc(x, y, r, 0, 7);
+    if (i < 401) { g.globalAlpha = .35 + .65 * e; g.fill(); } else { g.globalAlpha = .6; g.stroke(); }
+  });
+  g.globalAlpha = 1;
+};
+field.cv.onpointermove = e => { const b = field.cv.getBoundingClientRect(); field.x = e.clientX - b.left; field.y = e.clientY - b.top; };
+field.cv.onpointerleave = () => { field.x = field.y = -999; };
+new IntersectionObserver(([e]) => { field.seen = e.isIntersecting; wake(); }).observe(field.cv);
+
+// The alert travels the five services as you scroll past them.
+function travel() {
+  const box = $('path').getBoundingClientRect(), p = clamp((innerHeight * .85 - box.top) / (innerHeight * .55 + (innerWidth <= 900 ? box.height * .6 : 0)));
+  $('flow').style.setProperty('--p', p);
+  [...$('path').children].forEach((li, i) => li.classList.toggle('on', p >= i / 5 && p > 0));
 }
-let width = 0;
-function draw() {
+new IntersectionObserver(([e], me) => {
+  if (!e.isIntersecting) return;
+  me.disconnect();
+  $('trace').classList.add('play'); setTimeout(() => $('trace').classList.remove('play'), 4000);
+}, { threshold: .4 }).observe($('trace'));
+
+// One loop for everything, asleep when nothing on screen moves.
+const hero = new Rope($('hero'), true), mini = new Rope($('mini'), false);
+let loop = 0;
+function frame(now) {
+  hero.tick(now); mini.tick(now); if (field.seen) field.paint(now / 1000);
+  loop = hero.seen || mini.seen || field.seen ? requestAnimationFrame(frame) : 0;
+}
+function wake() { if (!loop) loop = requestAnimationFrame(frame); }
+
+let width = innerWidth;
+show('HUB1'); hero.set('HUB1', true); field.set(); travel(); wake();
+addEventListener('scroll', () => { travel(); if (field.seen) wake(); }, { passive: true });
+addEventListener('resize', () => {
   if (innerWidth === width) return;  // phones resize the height while scrolling
-  width = innerWidth;
-  engrave($('hero'), 'HUB1', true); engrave($('mini'), open, false); dots();
-}
-show('HUB1'); draw();
-$('hero').classList.add('go');
-setTimeout(() => $('hero').classList.remove('go'), 5000);  // never leave the ropes hidden if the animation stalls
-addEventListener('resize', () => { $('hero').classList.remove('go'); draw(); });
+  width = innerWidth; hero.set('HUB1'); mini.set(open); field.set(); travel();
+});
 }
 </script>
 </body>
