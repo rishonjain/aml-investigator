@@ -1,0 +1,28 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker compose build
+      - name: Unit tests
+        run: docker compose run --rm --no-deps -T investigator python test_aml.py
+      - name: End to end, the two demo alerts become cases
+        run: |
+          docker compose up -d
+          for i in $(seq 60); do
+            n=$(docker compose exec -T casedesk python -c 'import json, urllib.request as u; print(len(json.load(u.urlopen("http://127.0.0.1:8000/api/cases"))))' 2>/dev/null || true)
+            if [ "$n" = 2 ]; then echo "2 cases"; exit 0; fi
+            sleep 3
+          done
+          echo "expected 2 cases, got '$n'"
+          docker compose logs --tail 50
+          exit 1

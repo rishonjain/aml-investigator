@@ -1,5 +1,7 @@
 # AML investigator
 
+[![ci](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml/badge.svg)](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml)
+
 Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Five services: stream, detector, evidence (MCP), investigator, casedesk.
 Kafka carries transactions and alerts, Redis caches model replies and caps daily calls, Postgres stores cases.
 
@@ -44,3 +46,6 @@ See [deploy/README.md](deploy/README.md) for a free single-VM setup with k3s.
 ## Website
 `docs/index.html` is a static page with no build step, ready for GitHub Pages (branch `main`, folder `/docs`).
 Its demo transfers are copied from `aml/stream.py` and its scores from `data/metrics.json`; update them together.
+
+## CI
+Every push to `main` builds the image, runs `test_aml.py`, then starts the whole stack and waits for the two demo alerts to become cases.
