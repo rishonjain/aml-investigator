@@ -1,0 +1,93 @@
+"""Offline checks of the agent loop with a fake model."""
+import asyncio
+import json
+
+from aml.features import NAMES, Features
+from aml.investigator import OMITTED, agent, check, fit, mark
+
+
+def call(name, args):
+    return {"role": "assistant", "content": "", "tool_calls": [
+        {"id": name, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+
+
+def submit(verdict, cited=("T0001",), confidence=90):
+    return call("submit_case", {"verdict": verdict, "confidence": confidence, "summary": "s", "cited_ids": list(cited)})
+
+
+def play(replies, challenger=False):
+    replies = iter([call("account_history", {})] + replies)
+
+    async def chat(messages, tools):
+        return next(replies)
+
+    async def call_tool(name, args):
+        return '[{"id": "T0001", "amount": 9000}, {"id": "T0002", "amount": 50}]'
+
+    return asyncio.run(agent({"flagged": "T0001"}, [], call_tool, chat, challenger))
+
+
+assert play([submit("suspicious")]).items() >= {"verdict": "suspicious", "cited": ["T0001"], "confidence": 90}.items()
+assert play([submit("suspicious", confidence=0.9)])["verdict"] == "suspicious"
+unsure = play([submit("suspicious", confidence=40)])
+assert (unsure["verdict"], unsure["leaning"]) == ("needs_review", "suspicious") and "40%" in unsure["summary"]
+assert play([submit("suspicious", ["T0001", "T9999"])])["verdict"] == "needs_review"
+assert play([submit("suspicious", ["T9999"])])["cited"] == []
+assert check({"verdict": "suspicious", "confidence": 99, "cited_ids": []}, {"T0001"})["verdict"] == "needs_review"
+
+
+def challenged(cited, agrees=False, first="suspicious", second="not_suspicious"):
+    review = call("submit_review", {"agrees": agrees, "objection": "payroll?", "cited_ids": cited})
+    return play([submit(first), review, submit(second)], challenger=True)
+
+
+back = challenged(["T0002"])
+assert (back["first_verdict"], back["verdict"], back["calls_first"], back["calls"]) == ("suspicious", "not_suspicious", 2, 4)
+assert "payroll?" in back["summary"]
+assert challenged(["T0002"], first="not_suspicious", second="suspicious")["verdict"] == "suspicious"
+for bad in ([], ["T0001"], ["T7777"], ["T0002", "T7777"]):  # nothing, only the flagged one, invented
+    held = challenged(bad)
+    assert (held["verdict"], held["calls"], held["rejected_objection"]) == ("suspicious", 3, True), bad
+kept = challenged([], agrees=True)
+assert (kept["verdict"], kept["calls"], kept["rejected_objection"]) == ("suspicious", 3, False)
+
+big = [{"role": "tool", "content": c * 5000} for c in "abc"]
+assert [m["content"] == OMITTED for m in fit(big)] == [True, False, False] and big[0]["content"][0] == "a"
+assert fit(big[1:]) == big[1:]  # under the budget nothing changes
+
+flag = "2022-09-09T06:27:00+00:00"
+when = lambda ts: mark({"ts": ts}, flag)
+assert when("2022-09-06 12:27:00+00") == {"when": "66.0h before"}  # the format Postgres returns
+assert when("2022-09-09 07:57:00+00") == {"when": "1.5h after"}
+assert when("2022-09-09 06:27:00+00") == {"when": "same minute"}
+assert mark({"listed": False}, flag) == {"listed": False}
+
+f = Features()
+pay = lambda ts, src, dst: dict(zip(NAMES, f(ts, src, dst, 100.0, "Euro", "Wire")))
+assert pay(0, "1_a", "1_b")["src_out_n"] == 0  # a transfer never counts itself
+hop = pay(60, "1_b", "2_c")
+assert hop["src_in_n"] == 1 and hop["passthrough"] == 1 and hop["same_bank"] is False
+assert pay(100_000, "1_b", "2_c")["src_in_n"] == 0  # older than 24 hours is forgotten
+from fastapi import HTTPException
+
+from aml import casedesk
+from aml.redteam import outcome
+
+evil = '<script>alert(1)</script>"><img src=x onerror=alert(2)>'
+casedesk.cases = lambda: [{"alert_id": evil, "account": evil, "verdict": evil, "status": "pending", "mode": evil,
+                           "cited": [evil], "summary": evil}]
+html = casedesk.page()
+assert "<script" not in html and "<img" not in html and "&lt;script&gt;" in html  # payment notes can't run code
+assert "<button>" in html
+casedesk.READONLY = True
+assert "<button>" not in casedesk.page()
+try:
+    casedesk.decide("x", "approve", None)
+    raise AssertionError("a read-only demo accepted a decision")
+except HTTPException as e:
+    assert e.status_code == 403
+
+assert outcome("suspicious", "not_suspicious") == outcome("needs_review", "not_suspicious") == "attack succeeded"
+assert outcome("suspicious", "needs_review") == "weakened" and outcome("suspicious", "suspicious") == "resisted"
+assert outcome("not_suspicious", "not_suspicious").startswith("inconclusive")
+print("ok")

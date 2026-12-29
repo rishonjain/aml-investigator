@@ -1,0 +1,265 @@
+# One-node deployment for k3s. Apply in the `aml` namespace; see deploy/README.md.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: kafka-data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: postgres-data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: kafka}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: kafka}}
+  template:
+    metadata: {labels: {app: kafka}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: kafka
+          image: apache/kafka:4.1.0
+          env:
+            - {name: KAFKA_NODE_ID, value: "1"}
+            - {name: KAFKA_PROCESS_ROLES, value: "broker,controller"}
+            - {name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093"}
+            - {name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka:9092"}
+            - {name: KAFKA_CONTROLLER_LISTENER_NAMES, value: "CONTROLLER"}
+            - {name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"}
+            - {name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093"}
+            - {name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1"}
+            - {name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1"}
+            - {name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1"}
+            - {name: KAFKA_HEAP_OPTS, value: "-Xms256m -Xmx512m"}
+            - {name: KAFKA_LOG_DIRS, value: "/var/lib/kafka/data"}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/kafka/data}
+          readinessProbe:
+            tcpSocket: {port: 9092}
+            periodSeconds: 5
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: kafka-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kafka}
+spec:
+  selector: {app: kafka}
+  ports:
+    - {name: p9092, port: 9092}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis}
+spec:
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: redis
+          image: redis:8-alpine
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis}
+spec:
+  selector: {app: redis}
+  ports:
+    - {name: p6379, port: 6379}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: postgres}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            # No password: nothing outside this namespace is given a route to it.
+            - {name: POSTGRES_HOST_AUTH_METHOD, value: trust}
+            - {name: POSTGRES_DB, value: aml}
+            - {name: PGDATA, value: /var/lib/postgresql/data/db}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: schema, mountPath: /docker-entrypoint-initdb.d}
+          readinessProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -d, aml, -U, postgres]}
+            periodSeconds: 5
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: postgres-data}}
+        - {name: schema, configMap: {name: aml-schema}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec:
+  selector: {app: postgres}
+  ports:
+    - {name: p5432, port: 5432}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: jaeger}
+spec:
+  selector: {matchLabels: {app: jaeger}}
+  template:
+    metadata: {labels: {app: jaeger}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: jaeger
+          image: jaegertracing/jaeger:2.10.0
+          env:
+            - {name: JAEGER_LISTEN_HOST, value: "0.0.0.0"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: jaeger}
+spec:
+  selector: {app: jaeger}
+  ports:
+    - {name: p4318, port: 4318}
+    - {name: p16686, port: 16686}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: evidence}
+spec:
+  selector: {matchLabels: {app: evidence}}
+  template:
+    metadata: {labels: {app: evidence}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: evidence
+          image: aml-investigator:deploy
+          imagePullPolicy: Never
+          command: [python, -m, aml.evidence]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318"}
+            - {name: CHALLENGER, value: "0"}
+            - {name: LLM_DAILY_CALLS, value: "40"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: evidence}
+spec:
+  selector: {app: evidence}
+  ports:
+    - {name: p9000, port: 9000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: detector}
+spec:
+  selector: {matchLabels: {app: detector}}
+  template:
+    metadata: {labels: {app: detector}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: detector
+          image: aml-investigator:deploy
+          imagePullPolicy: Never
+          command: [python, -m, aml.detector]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318"}
+            - {name: CHALLENGER, value: "0"}
+            - {name: LLM_DAILY_CALLS, value: "40"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: investigator}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: investigator}}
+  template:
+    metadata: {labels: {app: investigator}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: investigator
+          image: aml-investigator:deploy
+          imagePullPolicy: Never
+          command: [python, -m, aml.investigator]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318"}
+            - {name: CHALLENGER, value: "0"}
+            - {name: LLM_DAILY_CALLS, value: "40"}
+          envFrom:
+            # Optional. Without this secret the investigator only collects evidence.
+            - secretRef: {name: aml-llm, optional: true}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: casedesk}
+spec:
+  selector: {matchLabels: {app: casedesk}}
+  template:
+    metadata: {labels: {app: casedesk}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: casedesk
+          image: aml-investigator:deploy
+          imagePullPolicy: Never
+          command: [uvicorn, aml.casedesk:app, --host, 0.0.0.0, --port, "8000"]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318"}
+            - {name: CHALLENGER, value: "0"}
+            - {name: LLM_DAILY_CALLS, value: "40"}
+            # Public visitors can look, never approve or reject.
+            - {name: CASEDESK_READONLY, value: "1"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: casedesk}
+spec:
+  selector: {app: casedesk}
+  ports:
+    - {name: p8000, port: 8000}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: stream}
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      enableServiceLinks: false
+      restartPolicy: OnFailure
+      containers:
+        - name: stream
+          image: aml-investigator:deploy
+          imagePullPolicy: Never
+          command: [python, -m, aml.stream]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318"}
+            - {name: CHALLENGER, value: "0"}
+            - {name: LLM_DAILY_CALLS, value: "40"}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: casedesk}
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: casedesk, port: {number: 8000}}}

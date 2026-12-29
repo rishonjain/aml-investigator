@@ -1,0 +1,79 @@
+import json
+import os
+
+import psycopg
+from confluent_kafka import Consumer, KafkaError, KafkaException, Producer
+from confluent_kafka.admin import AdminClient, NewTopic
+from opentelemetry import propagate, trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+KAFKA = {"bootstrap.servers": "kafka:9092"}
+tracer = trace.get_tracer("aml")  # does nothing until setup_tracing() finds somewhere to send spans
+
+
+def setup_tracing(service):
+    if not os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"):
+        return
+    provider = TracerProvider(resource=Resource.create({"service.name": service}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
+
+
+def carrier():
+    """The current trace context, to hand to whatever runs next."""
+    headers = {}
+    propagate.inject(headers)
+    return headers
+
+
+def db():
+    return psycopg.connect("host=postgres dbname=aml user=postgres")
+
+
+def ensure_topic(name):
+    admin = AdminClient(KAFKA)  # must stay referenced until the result arrives
+    try:
+        admin.create_topics([NewTopic(name, 1, 1)])[name].result()
+    except KafkaException as e:
+        if e.args[0].code() != KafkaError.TOPIC_ALREADY_EXISTS:
+            raise
+
+
+def publish(producer, topic, *objs):
+    """Send messages and raise unless Kafka confirms them all."""
+    failed = []
+    for obj in objs:
+        with tracer.start_as_current_span(f"send {topic}"):
+            producer.produce(topic, json.dumps(obj), headers=list(carrier().items()),
+                             on_delivery=lambda err, _: err and failed.append(err))
+        producer.poll(0)
+    if producer.flush(30) or failed:
+        raise RuntimeError(f"publish to {topic} failed: {failed}")
+
+
+def producer():
+    return Producer(KAFKA)
+
+
+def consume(topic, group, handle):
+    """Commit only after handle() returns, so a crash redelivers the message."""
+    ensure_topic(topic)
+    consumer = Consumer(KAFKA | {
+        "group.id": group, "auto.offset.reset": "earliest",
+        "enable.auto.commit": False, "max.poll.interval.ms": 900_000,
+    })
+    consumer.subscribe([topic])
+    while True:
+        msg = consumer.poll(1.0)
+        if msg is None:
+            continue
+        if msg.error():
+            print("kafka:", msg.error())
+            continue
+        sent = {key: value.decode() for key, value in msg.headers() or []}
+        with tracer.start_as_current_span(f"process {topic}", context=propagate.extract(sent)):
+            handle(json.loads(msg.value()))
+        consumer.commit(msg, asynchronous=False)
