@@ -26,3 +26,5 @@ jobs:
           echo "expected 2 cases, got '$n'"
           docker compose logs --tail 50
           exit 1
+      - name: Model registry, against the live MLflow server
+        run: docker compose run --rm --no-deps -T scorer python test_registry.py

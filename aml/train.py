@@ -1,4 +1,5 @@
-"""Trains XGBoost on IBM HI-Small; writes the model, its test scores and a small replay slice to data/."""
+"""Trains XGBoost on IBM HI-Small, registers it in MLflow and writes a small replay slice to data/.
+If the new version becomes champion, data/model.json and data/metrics.json are updated to match it."""
 import json
 
 import numpy as np
@@ -7,6 +8,7 @@ import xgboost as xgb
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
 from .features import NAMES, Features
+from .registry import register
 
 RAW = "data/raw/HI-Small_Trans.csv"
 
@@ -73,14 +75,15 @@ def main():
     print("features done:", train.sum(), val.sum(), test.sum(), flush=True)
 
     dval = xgb.DMatrix(X[val], y[val], feature_names=NAMES)
+    params = {"objective": "binary:logistic", "eval_metric": "aucpr", "max_depth": 6, "eta": 0.1,
+              "tree_method": "hist", "seed": 7}
     model = xgb.train(
-        {"objective": "binary:logistic", "eval_metric": "aucpr", "max_depth": 6, "eta": 0.1,
-         "tree_method": "hist", "seed": 7},
-        xgb.DMatrix(X[train], y[train], feature_names=NAMES), 400,
+        params, xgb.DMatrix(X[train], y[train], feature_names=NAMES), 400,
         evals=[(dval, "val")], early_stopping_rounds=30, verbose_eval=50)
     model = model[: model.best_iteration + 1]
 
-    precision, recall, thresholds = precision_recall_curve(y[val], model.predict(dval))
+    guesses = model.predict(dval)
+    precision, recall, thresholds = precision_recall_curve(y[val], guesses)
     f1 = 2 * precision * recall / np.maximum(precision + recall, 1e-9)
     threshold = float(thresholds[np.argmax(f1[:-1])])  # chosen on validation, never on test
 
@@ -91,17 +94,21 @@ def main():
         "split": "train 1-6 Sep, validation 7-8, test 9-10 (2022); 11-18 dropped",
         "rows": {"train": int(train.sum()), "validation": int(val.sum()), "test": int(test.sum())},
         "test_laundering": int(truth.sum()), "test_base_rate": float(truth.mean()),
+        "validation_pr_auc": float(average_precision_score(y[val], guesses)),
         "pr_auc": float(average_precision_score(truth, scores)), "threshold": threshold,
         "alerts": int(flagged.sum()), "caught": hits,
         "precision": hits / max(int(flagged.sum()), 1), "recall": hits / int(truth.sum()),
         "precision_top_100": float(truth[np.argsort(scores)[-100:]].mean()),
         "trees": model.num_boosted_rounds(),
     }
-    model.save_model("data/model.json")
     metrics["replay_rows"] = replay_slice(df, X)
-    with open("data/metrics.json", "w") as f:
-        json.dump(metrics, f, indent=2)
+    version, promoted = register(model, params, metrics)
+    if promoted:
+        model.save_model("data/model.json")
+        with open("data/metrics.json", "w") as f:
+            json.dump(metrics, f, indent=2)
     print(json.dumps(metrics, indent=2))
+    print(f"version {version}:", "now champion, restart the scorer" if promoted else "worse than the champion, not used")
 
 
 if __name__ == "__main__":

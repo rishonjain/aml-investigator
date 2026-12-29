@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml/badge.svg)](https://github.com/rishonjain/aml-investigator/actions/workflows/ci.yml)
 
-Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Six services: stream, detector, evidence (MCP), knowledge (MCP, GraphRAG), investigator, casedesk.
+Synthetic data only: a built-in demo, or IBM's AML HI-Small set (CDLA-Sharing-1.0). Seven services: stream, detector, scorer (FastAPI, MLflow), evidence (MCP), knowledge (MCP, GraphRAG), investigator, casedesk.
 Kafka carries transactions and alerts, Redis caches model replies and caps daily calls, Postgres stores cases.
 
     docker compose up -d --build     # then open http://127.0.0.1:8000
@@ -15,12 +15,22 @@ To use an agent, export LLM_MODEL, LLM_BASE_URL (any OpenAI-compatible API) and 
 ## IBM data and XGBoost
 Put `HI-Small_Trans.csv` (from Kaggle: ealtman2019/ibm-transactions-for-anti-money-laundering-aml) in `data/raw/`, then:
 
-    docker compose build && docker compose run --rm train
+    docker compose build && docker compose run --rm train    # about 4 minutes on a laptop
     docker compose down -v && docker compose up -d
 
-Training writes `data/model.json`, `data/metrics.json` and `data/replay.csv`. While they exist the stack replays
-IBM transfers and the detector uses the model; delete them to get the demo back.
+Training registers the model in MLflow (http://127.0.0.1:5001, kept in `data/mlflow`) and writes `data/replay.csv`.
+While both exist the stack replays IBM transfers and scores them; move them away to get the demo back.
 The replay holds far more laundering than real traffic, so measure with `metrics.json`, never with the replay.
+
+## The scorer and model versions
+The detector works out the features, because they need each account's last 24 hours in order. The `scorer` service
+holds the model and its alert threshold, and answers one HTTP call per transfer.
+Every training run becomes a version in MLflow. The one with the alias `champion` is used. A new version becomes
+champion only if its score on the validation days is no worse; test scores are recorded but never used to choose.
+To go back to an older version, move the alias in MLflow, then `docker compose restart scorer detector`.
+`data/model.json` and `data/metrics.json` describe the last version that training promoted.
+If the scorer is down the detector stops and Kafka sends the transfer again later, so nothing is skipped.
+MLflow has no login, so it is only reachable from this computer.
 
 ## One agent against two
 `docker compose -p amleval run --rm evaluate`, with the LLM variables exported. It uses a separate database, judges
@@ -62,4 +72,5 @@ See [deploy/README.md](deploy/README.md) for a free single-VM setup with k3s.
 Its demo transfers are copied from `aml/stream.py` and its scores from `data/metrics.json`; update them together.
 
 ## CI
-Every push to `main` builds the image, runs `test_aml.py`, then starts the whole stack and waits for the two demo alerts to become cases.
+Every push to `main` builds the image, runs `test_aml.py`, starts the whole stack, waits for the two
+demo alerts to become cases, then runs `test_registry.py` against the live MLflow server.

@@ -74,9 +74,25 @@ hop = pay(60, "1_b", "2_c")
 assert hop["src_in_n"] == 1 and hop["passthrough"] == 1 and hop["same_bank"] is False
 assert pay(100_000, "1_b", "2_c")["src_in_n"] == 0  # older than 24 hours is forgotten
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 from aml import casedesk
 from aml.redteam import outcome
+
+
+class Booster:
+    def inplace_predict(self, rows):
+        assert rows.shape == (1, len(NAMES)) and rows[0, 0] == 5  # in training order, whatever order they arrive in
+        return [0.25]
+
+
+from aml import scorer
+api, row = TestClient(scorer.app), dict.fromkeys(reversed(NAMES), 0.0) | {"amount": 5}
+assert api.get("/model").json() == {"version": None} and api.post("/score", json=row).status_code == 503
+scorer.loaded = (Booster(), 0.25, 3)
+assert api.post("/score", json=row).json() == {"score": 0.25, "alert": True, "version": 3}
+for bad in ({}, row | {"extra": 1}, {k: v for k, v in row.items() if k != "hour"}, row | {"hour": "x"}):
+    assert api.post("/score", json=bad).status_code == 422, bad
 
 evil = '<script>alert(1)</script>"><img src=x onerror=alert(2)>'
 casedesk.cases = lambda: [{"alert_id": evil, "account": evil, "verdict": evil, "status": "pending", "mode": evil,

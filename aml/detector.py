@@ -1,15 +1,11 @@
-"""Raises alerts: with XGBoost if data/model.json exists, else with one hand-written rule for the demo."""
-import json
+"""Raises alerts: with the scorer service if it has a trained model, else with one hand-written rule for the demo."""
 from datetime import datetime
-from pathlib import Path
 
-import numpy as np
-import xgboost as xgb
+import httpx
 
-from .common import consume, db, ensure_topic, producer, publish, setup_tracing
-from .features import Features
+from .common import carrier, consume, db, ensure_topic, producer, publish, setup_tracing
+from .features import NAMES, Features
 
-MODEL, METRICS = Path("data/model.json"), Path("data/metrics.json")
 INSERT = """INSERT INTO transactions (id, src, dst, amount, currency, format, ts, memo)
 VALUES (%(id)s, %(src)s, %(dst)s, %(amount)s, %(currency)s, %(format)s, %(ts)s, %(memo)s)
 ON CONFLICT DO NOTHING"""
@@ -30,10 +26,11 @@ def main():
     setup_tracing("detector")
     ensure_topic("alerts")
     conn, out = db(), producer()
-    model = xgb.Booster(model_file=MODEL) if MODEL.exists() else None
-    threshold = json.loads(METRICS.read_text())["threshold"] if model else None
+    # Any failed call stops the detector; Kafka sends the transfer again once it is back.
+    scorer = httpx.Client(base_url="http://scorer:8100", timeout=10)
+    model = scorer.get("/model").raise_for_status().json()["version"]
     state = None
-    print("detecting with", "XGBoost" if model else "the demo rule")
+    print("detecting with", f"model version {model}" if model else "the demo rule")
 
     def raise_alert(account, key, tx, reason):
         publish(out, "alerts", {"alert_id": f"{account}:{key}", "account": account, "ts": tx["ts"],
@@ -42,6 +39,8 @@ def main():
 
     def handle(tx):
         nonlocal state
+        if "score" in tx and not model:
+            raise SystemExit("The IBM replay needs a trained model: docker compose run --rm train")
         if model and state is None:
             state = Features()
             for row in conn.execute(HISTORY, tx):
@@ -58,9 +57,10 @@ def main():
         row = state(datetime.fromisoformat(tx["ts"]).timestamp(), tx["src"], tx["dst"],
                     tx["amount"], tx["currency"], tx["format"])
         if tx.get("score"):
-            p = float(model.inplace_predict(np.array([row], np.float32))[0])
-            if p >= threshold:  # one case per account per day
-                raise_alert(tx["src"], tx["ts"][:10], tx, reason(p, tx))
+            result = scorer.post("/score", json=dict(zip(NAMES, map(float, row))), headers=carrier())
+            result = result.raise_for_status().json()
+            if result["alert"]:  # one case per account per day
+                raise_alert(tx["src"], tx["ts"][:10], tx, reason(result["score"], tx))
 
     consume("transactions", "detector", handle)
 
