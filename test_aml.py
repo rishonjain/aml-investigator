@@ -1,6 +1,7 @@
 """Offline checks of the agent loop with a fake model."""
 import asyncio
 import json
+import os
 from pathlib import Path
 
 from aml.features import NAMES, Features
@@ -86,6 +87,7 @@ class Booster:
         return [0.25]
 
 
+os.environ.pop("MLFLOW_TRACKING_URI", None)  # these checks run alone: there is no MLflow to ask
 from aml import scorer
 api, row = TestClient(scorer.app), dict.fromkeys(reversed(NAMES), 0.0) | {"amount": 5}
 assert api.get("/model").json() == {"version": None} and api.post("/score", json=row).status_code == 503
